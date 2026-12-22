@@ -3,7 +3,7 @@ FinTech Venture Studio · Dr. Shalini Velappan, IIM Tiruchirappalli · LiFin Lab
 One startup, one shared company file, from the Pitch Panel role-play to an investment decision.
 Fictional companies and illustrative figures, for education only.
 """
-import json, re, io, math
+import json, re, io, math, hashlib
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
@@ -42,6 +42,49 @@ div[data-testid="stMetricValue"] {{ color:{NAVY}; }}
 .footer {{color:#666; font-size:0.85rem; margin-top:30px;}}
 </style>"""
 st.markdown(CSS, unsafe_allow_html=True)
+
+
+# ------------------------------------------------------------------ credit and access gate
+CREDIT = "Developed & designed by Prof. Shalini Velappan, IIM Tiruchirappalli"
+# The access code is not stored in plain text. To change it without editing this file, add a secret on
+# Streamlit Cloud (App → Settings → Secrets):   ACCESS_CODE = "YOURCODE"
+_DEFAULT_CODE_HASH = "33acc0a1237563979db6e91699bcc74d38a071c467f88308f1e84c005009e30b"
+
+
+def _code_ok(entered):
+    entered = (entered or "").strip().upper()
+    try:
+        secret = st.secrets.get("ACCESS_CODE", None)
+    except Exception:
+        secret = None
+    if secret:
+        return entered == str(secret).strip().upper()
+    return hashlib.sha256(entered.encode()).hexdigest() == _DEFAULT_CODE_HASH
+
+
+def credit_html(size="0.95rem"):
+    return (f"<div style='font-size:{size}; color:{GREY}; margin:-6px 0 10px 0; line-height:1.35;'>"
+            f"{CREDIT}<br><span style='font-size:0.85em;'>LiFin Lab</span></div>")
+
+
+if not st.session_state.get("access_ok"):
+    st.markdown("<div style='height:6vh'></div>", unsafe_allow_html=True)
+    _l, _m, _r = st.columns([1, 1.4, 1])
+    with _m:
+        st.markdown("<h1 style='margin-bottom:0;'>🚀 FinTech Venture Studio</h1>", unsafe_allow_html=True)
+        st.markdown(credit_html("1.05rem"), unsafe_allow_html=True)
+        st.markdown("From a pitch to an investment decision: market, adoption, valuation, regulation, risk and judgement, in one studio.")
+        with st.form("gate"):
+            code = st.text_input("Access code", type="password", placeholder="Enter the code shared by your instructor")
+            go_ = st.form_submit_button("Enter the studio", type="primary", width="stretch")
+        if go_:
+            if _code_ok(code):
+                st.session_state.access_ok = True
+                st.rerun()
+            else:
+                st.error("That code is not right. Check with your instructor.")
+        st.caption("Fictional companies and illustrative figures, for education only.")
+    st.stop()
 
 
 from streamlit.delta_generator import DeltaGenerator as _DG
@@ -569,32 +612,174 @@ FIELDS = [
 ]
 
 
+# What each input means: (plain meaning, tabs that use it, sensible range or check)
+PARAM = {
+ "model": ("The kind of fintech: payments, lending, robo-advice, insurance or your own.", "0, 1, 15", "Pick the closest; it sets the fraud risks in tab 15."),
+ "tagline": ("One sentence: who pays, for what.", "0, 1", "If you can't say it in one line, the pitch isn't ready."),
+ "lender": ("1 if the startup lends from its own balance sheet (an NBFC); 0 otherwise. Lenders are valued on book value and need equity to grow.", "1, 6, 7, 11", "0 or 1"),
+ "licence": ("The regulatory permission the startup needs before it can operate.", "14", "Name the regulator: RBI, SEBI or IRDAI."),
+ "ant": ("The closest Ant Financial business, for comparison.", "20", "Text"),
+ "rev_m": ("Revenue earned in a month today.", "1, 2, 7", "₹ lakh a month. 1 crore = 100 lakh."),
+ "var_m": ("Costs that rise with every unit sold (partner fees, SMS, device cost, payment network charges).", "1, 2, 7", "Must be below revenue, or each sale loses money."),
+ "fixed_m": ("Costs that stay the same whatever the volume (salaries, rent, tech, compliance).", "1, 6, 7", "₹ lakh a month."),
+ "cash_l": ("Money in the bank today.", "6, 7", "₹ lakh. Runway = cash ÷ monthly burn."),
+ "units": ("How many units (merchants, customers, policies) the monthly revenue comes from.", "1", "Used for contribution per unit and break-even volume."),
+ "unit": ("What one unit is called.", "1", "Text, singular: merchant, customer, policy a month."),
+ "cust_now": ("Paying customers today.", "3, 5, 6", "Starting point of the adoption curve and of the three-year plan."),
+ "arpu_now": ("Average revenue per customer per year (ARPU).", "2, 3, 5, 6", "₹ a year. Check: customers × ARPU ≈ annual revenue."),
+ "pre": ("The valuation the founders ask for before the new money comes in.", "0, 7, 8, 11, 22", "₹ crore. Post-money = pre-money + ask."),
+ "roi": ("The money multiple the investor needs on this deal (VC method).", "11, 12", "Early-stage VCs often target 3× to 10×."),
+ "book_now": ("Loans outstanding today (lenders only).", "6, 7, 11", "₹ crore."),
+ "book_target": ("Loan book the lender wants to reach with this round.", "7", "₹ crore. The ask = (target − today) ÷ (1 + debt ÷ equity)."),
+ "own_de": ("How many rupees the lender borrows for each rupee of equity.", "6, 7, 10", "NBFCs often run about 2× to 5×."),
+ "book_inc": ("Equity-funded growth in the loan book each year, used for the lender's free cash flow.", "9", "₹ crore a year."),
+ "cur": ("The valuation metric today: annual revenue, or profit for a lender.", "9, 11", "₹ crore a year. Check: monthly revenue × 12 ÷ 100."),
+ "metric": ("Which metric the multiple and VC method use.", "11", "Revenue or Profit."),
+ "y3": ("The metric in year 3, used by the VC method and the forecast. Tab 9 can replace it with the adoption model's figure.", "9, 11, 12", "₹ crore. Compare with SOM in tab 4."),
+ "y3_rev": ("The founders' own year-3 revenue projection, kept for comparison.", "5, 9", "₹ crore. Tab 5 shows what it takes to reach it."),
+ "exit_mult": ("The multiple a buyer would pay on the year-3 metric at exit.", "11, 12", "Use listed peers' multiples, after a discount."),
+ "ebit": ("Operating profit as a share of revenue, in the forecast.", "9", "Decimal: 0.21 = 21%. Tab 6 checks whether it is reachable."),
+ "dep": ("Depreciation as a share of revenue (added back to cash flow).", "9", "Decimal, usually small for software firms."),
+ "capex": ("Spending on devices, servers and software as a share of revenue.", "6, 9", "Decimal. Soundbox businesses spend more than pure apps."),
+ "nwc": ("Extra working capital needed as revenue grows, as a share of revenue.", "6, 9", "Decimal."),
+ "rate": ("The discount rate for the DCF: the investor's required return, including startup risk.", "9, 11, 19", "Early-stage startups: 25% to 50%. Must be above the CAPM rate in tab 10."),
+ "g": ("Growth for ever after year 3, in the terminal value.", "11", "Decimal, 3% to 5%. Must be well below the discount rate."),
+ "peer_name": ("A listed company whose risk is closest to this business.", "10", "Text"),
+ "peer_b": ("The peer's equity beta: how much its share price moves with the market.", "10", "Usually 0.8 to 1.8."),
+ "peer_de": ("The peer's debt ÷ equity, used to remove its borrowing from the beta.", "10", "Decimal."),
+ "mult_basis": ("The metric the multiple is applied to today (revenue, book value or AUM).", "11", "₹ crore."),
+ "mult_label": ("What the multiple is on.", "11", "× revenue, × book (P/B) or share of AUM."),
+ "mult_lo": ("Low end of the multiple, after a discount for size and risk.", "11", "Below listed peers' multiples."),
+ "mult_hi": ("High end of the multiple.", "11", "Must be above the low end."),
+ "customers_label": ("Who the customers are, in plural.", "2, 4", "Text: small merchants, kirana stores…"),
+ "tam_customers": ("Everyone who could ever pay for this, in India.", "4, 5", "A count. Cite a source: RBI, census, industry reports."),
+ "tam_arpu": ("Revenue per customer per year once the market is mature.", "4", "₹ a year."),
+ "sam_share": ("Share of the TAM the startup can actually serve (reach, licence, product fit).", "4, 5", "Decimal, between 0 and 1."),
+ "som_share": ("Share of the SAM the startup can win within 3 years.", "4", "Decimal; above 0.10 needs strong evidence."),
+ "bass_p": ("Innovation rate: the share of remaining adopters who join on their own each year.", "5", "Typically 0.01 to 0.03."),
+ "bass_q": ("Imitation rate: how strongly adoption spreads by word of mouth.", "5", "Typically 0.3 to 0.5; above 1 is extraordinary."),
+ "bass_m_share": ("Share of the SAM that will ever adopt this kind of product.", "5", "Decimal, between 0 and 1."),
+ "pen_now": ("Share of those eventual adopters who have already adopted (from anyone).", "5", "Decimal; sets where on the S-curve the category is today."),
+ "win": ("Share of the new adopters this startup wins, against competitors.", "5", "Decimal; a newcomer rarely wins more than 0.05 to 0.10."),
+ "arpu_growth": ("How fast revenue per customer grows each year (price rises, more products).", "5, 6", "Decimal, e.g. 0.10."),
+}
+
+MODEL_MAP = [
+    ("Unit economics", "Revenue, variable and fixed costs, units", "Contribution, burn, break-even volume", "1"),
+    ("Go-to-market and retention", "ARPU, margin, CAC by channel, churn", "CAC payback, LTV, LTV ÷ CAC", "2, 3"),
+    ("Market sizing", "All customers, ARPU at maturity, SAM and SOM shares", "TAM, SAM, SOM (₹ crore)", "4"),
+    ("Bass diffusion", "SAM, p, q, share that adopts, share adopted today, your win share", "Customers and revenue each year", "5"),
+    ("Three-year plan", "Revenue path, margin, CAC, churn, fixed-cost growth", "EBITDA, cash trough, extra money needed", "6"),
+    ("Runway and dilution", "Cash, burn (or loan book for lenders), pre-money", "Ask, investor's share, founders after later rounds", "7, 8"),
+    ("Free cash flow (TADKA)", "Year-3 metric, margins, capex, working capital", "Free cash flow for years 1–3", "9"),
+    ("Discount rate (dal and tadka)", "Peer beta, peer debt ÷ equity, own debt ÷ equity", "CAPM cost of equity vs the rate used", "10"),
+    ("Valuation", "Free cash flow, rate, growth, multiples, investor multiple", "VC, multiples, DCF, scorecard, P/B values", "11"),
+    ("Exits, risk and judgement", "Exit values, Monte Carlo ranges, scores", "Expected multiple, value spread, decision", "12–22"),
+]
+
+
+LABEL = {k: lab for _, flds in FIELDS for k, lab, _ in flds}
+
+
+def file_checks(c):
+    """Sanity checks on the company file: returns a list of (level, message)."""
+    out = []
+    if not c["lender"]:
+        if c["var_m"] >= c["rev_m"] > 0: out.append(("warn", "Variable costs are at least revenue: every sale loses money."))
+        if c["rev_m"] > 0 and c["cur"] > 0 and abs(c["rev_m"] * 12 / 100 - c["cur"]) / c["cur"] > 0.15:
+            out.append(("warn", f"Monthly revenue × 12 = {cr(c['rev_m'] * 12 / 100)}, but 'metric today' is {cr(c['cur'])}. Are they consistent?"))
+        if c["cust_now"] > 0 and c["cur"] > 0 and abs(c["cust_now"] * c["arpu_now"] / 1e7 - c["cur"]) / c["cur"] > 0.25:
+            out.append(("warn", f"Customers × ARPU = {cr(c['cust_now'] * c['arpu_now'] / 1e7)}, not close to today's revenue of {cr(c['cur'])}."))
+    for k in ["sam_share", "som_share", "bass_m_share", "pen_now", "win"]:
+        if not 0 <= c[k] <= 1: out.append(("warn", f"'{LABEL.get(k, k)}' must be between 0 and 1 (it is {c[k]:.2f})."))
+    if c["g"] >= c["rate"]: out.append(("warn", "Terminal growth is not below the discount rate: the DCF breaks."))
+    if c["mult_lo"] > c["mult_hi"]: out.append(("warn", "The low multiple is above the high multiple."))
+    if c["bass_q"] > 1: out.append(("warn", "Bass q above 1 means extraordinary word of mouth. What is your evidence?"))
+    if c["som_share"] > 0.10: out.append(("warn", "Winning more than 10% of the serviceable market in 3 years needs strong evidence."))
+    if c["rate"] < 0.20 and not c["lender"]: out.append(("warn", "A discount rate below 20% is low for an early-stage startup."))
+    lo, ml, hi, mlo, mml, mhi = c["mc"]
+    if not (lo <= ml <= hi and mlo <= mml <= mhi): out.append(("warn", "Monte Carlo ranges must run lowest ≤ most likely ≤ highest."))
+    return out
+
+
 def p_file(d):
     st.header("🗂 Company file")
     howto("check or change the inputs every tab uses. Choose **Build your own** in the sidebar to start from a blank-ish template.",
           "every later number depends on these. A wrong input here is a wrong valuation later.",
           "for each input you change, note its source in the tab where it matters (the passport collects them).")
+    concept_notes([C["file"]])
     if st.session_state.name == "Build your own":
         note("**Build your own:** replace the TapRupee template values with your startup's. Keep units consistent: monthly flows in ₹ lakh, values in ₹ crore.", "ok")
     else:
         st.caption("These are the Pitch Panel simulation figures, plus illustrative market and cost inputs you may replace with your own evidence (blue sticky notes in each tab say which).")
+
+    with st.expander("🧭 How the model fits together (open this first)", expanded=False):
+        st.markdown("Every tab reads this one file. Change an input here and every model downstream changes with it.")
+        stages = [
+            [("🗂 Company file", "your inputs", "#FFF2B3")],
+            [("1–3 Unit economics", "contribution, CAC, retention", "#EEF1FA"), ("4–5 Market and adoption", "TAM · SAM · SOM, Bass curve", "#EEF1FA")],
+            [("6 Three-year plan", "P&L, cash trough", "#EEF1FA"), ("7–8 Ask and term sheet", "dilution, ESOP, anti-dilution", "#EEF1FA")],
+            [("9 Free cash flow", "TADKA", "#E8F5EC"), ("10 Discount rate", "dal and tadka", "#E8F5EC"), ("11 Valuation", "five methods, one range", "#E8F5EC")],
+            [("12–13 Exits and risk", "expected multiple, Monte Carlo", "#FDE8D7"), ("14–21 The real world", "regulation, fraud, ethics, people", "#FDE8D7")],
+            [("22 Decision · 23 Passport", "invest or not, and why", "#F8D7DA")],
+        ]
+        html = "<div style='display:flex; flex-direction:column; align-items:center; gap:4px;'>"
+        for i, row in enumerate(stages):
+            if i: html += "<div style='font-size:1.8rem; color:#5B6075; line-height:1;'>⬇</div>"
+            html += "<div style='display:flex; gap:12px; flex-wrap:wrap; justify-content:center;'>"
+            for t, sub, col in row:
+                html += (f"<div style='background:{col}; border:1.5px solid #213F9A33; border-radius:12px; padding:10px 18px; min-width:220px; text-align:center;'>"
+                         f"<div style='font-size:1.15rem; font-weight:700; color:#213F9A;'>{t}</div><div style='font-size:0.98rem; color:#333;'>{sub}</div></div>")
+            html += "</div>"
+        st.markdown(html + "</div>", unsafe_allow_html=True)
+        st.table(pd.DataFrame(MODEL_MAP, columns=["Model", "Takes these inputs", "Gives you", "Tab"]).set_index("Model"))
+        sticky("Read it top to bottom: <b>facts</b> (what the business earns and costs) → <b>market</b> (how big it can get) → "
+               "<b>money</b> (how much cash it needs and what that costs the founders) → <b>value</b> (five ways to price it) → "
+               "<b>judgement</b> (what could go wrong, and would you sign).", "blue", big=True)
+
+    with st.expander("📖 What every input means (parameter guide)", expanded=False):
+        sec = st.selectbox("Section", [s_ for s_, _ in FIELDS] + ["Monte Carlo ranges"], key="pg_sec")
+        if sec == "Monte Carlo ranges":
+            st.markdown("The **Risk** tab (13) draws 10,000 random futures. For each it picks a year-3 metric and an exit multiple from a "
+                        "triangle shaped by your **lowest**, **most likely** and **highest** guesses, then values the company with the VC method. "
+                        "Wider ranges mean more honest uncertainty, not a worse company.")
+        else:
+            rows_ = [(lab, PARAM.get(k, ("", "", ""))[0], PARAM.get(k, ("", "", ""))[1], PARAM.get(k, ("", "", ""))[2], fmt_in(CO.get(k)))
+                     for s_, flds in FIELDS if s_ == sec for k, lab, _ in flds]
+            st.table(pd.DataFrame(rows_, columns=["Input", "What it means", "Used in tabs", "Sensible range or check", "Now"]).set_index("Input"))
+        st.caption("Tip: hover over the ⓘ next to any input in the form below for the same explanation.")
+
+    chk = file_checks(CO)
+    if chk:
+        st.markdown("**🔎 Sanity check on the current inputs**")
+        for lvl, m in chk: note(m, lvl)
+    else:
+        note("🔎 Sanity check: no inconsistencies found in the current inputs.", "ok")
+
     with st.form("file"):
         new = {}
         for sec, flds in FIELDS:
             st.markdown(f"**{sec}**")
             cols = st.columns(3)
             for i, (k, lab, typ) in enumerate(flds):
+                h = PARAM.get(k); hp = f"{h[0]}  \nUsed in tabs: {h[1]}.  \nCheck: {h[2]}" if h else None
                 with cols[i % 3]:
                     v = CO.get(k)
-                    if typ == "txt": new[k] = st.text_input(lab, value=str(v or ""), key=f"f_{k}")
-                    elif typ == "int": new[k] = int(st.number_input(lab, value=int(v or 0), step=1, key=f"f_{k}"))
-                    else: new[k] = float(st.number_input(lab, value=float(v or 0.0), format="%.4f", key=f"f_{k}"))
+                    if typ == "txt": new[k] = st.text_input(lab, value=str(v or ""), key=f"f_{k}", help=hp)
+                    elif typ == "int": new[k] = int(st.number_input(lab, value=int(v or 0), step=1, key=f"f_{k}", help=hp))
+                    else: new[k] = float(st.number_input(lab, value=float(v or 0.0), format="%.4f", key=f"f_{k}", help=hp))
         st.markdown("**Monte Carlo ranges** (year-3 metric in ₹ cr; exit multiple in ×)")
         mc = list(CO["mc"]); cc = st.columns(6); labs = ["Metric: lowest", "Metric: most likely", "Metric: highest", "Multiple: lowest", "Multiple: most likely", "Multiple: highest"]
-        for i in range(6): mc[i] = cc[i].number_input(labs[i], value=float(mc[i]), key=f"f_mc{i}")
+        for i in range(6): mc[i] = cc[i].number_input(labs[i], value=float(mc[i]), key=f"f_mc{i}", help="Tab 13 draws year-3 values and multiples from a triangle with these three points.")
         if st.form_submit_button("💾 Save the company file", type="primary"):
             CO.update(new); CO["mc"] = tuple(mc); st.success("Saved. Every tab now uses these inputs."); st.rerun()
     nextstep("**1 · Business model**.")
+
+
+def fmt_in(v):
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return f"{v:,.4g}" if abs(v) < 1e6 else f"{v:,.0f}"
+    return str(v or "")
 
 
 # ------------------------------------------------------------------ 1 · business model
@@ -1251,6 +1436,12 @@ def plan_numbers(d):
 
 
 C.update({
+ "file": dict(t="One company file, many models",
+   plain="A model is only as good as its inputs. Every tab reads this one file, so each input is an **assumption** you must be able to defend: where it came from, and what happens if it is wrong. Inputs are of three kinds: **facts** (today's revenue, cash), **estimates** (market size, churn) and **choices** (the price you ask, the discount rate).",
+   formula=[r"1 \text{ crore} = 100 \text{ lakh} = 10^7 \text{ rupees}", r"\text{Annual revenue (₹ cr)} = \text{Monthly revenue (₹ lakh)} \times 12 \div 100"],
+   analogy="A recipe card: the dish (the valuation) can't be better than the ingredients you measure in.",
+   india="Indian startup decks often mix lakh, crore and million in one slide; investors spot the mismatch at once.",
+   trap="Changing an input to get the answer you want, instead of because the evidence changed."),
  "gtm": dict(t="Go-to-market: channels and CAC",
    plain="**CAC** (customer acquisition cost) is what you spend to win one paying customer: salaries, commissions, ads and offers, divided by customers won. Each channel has its own CAC; the **blended CAC** is the weighted average. **Payback** is how many months of contribution repay it.",
    formula=[r"\text{Blended CAC} = \sum_i w_i \times \text{CAC}_i", r"\text{Payback (months)} = \frac{\text{CAC}}{\text{contribution per customer a month}}"],
@@ -1783,7 +1974,7 @@ def p_pass(d):
 def p_board(d):
     st.header("📌 Concept pin board")
     st.markdown("Every idea in the studio on one board. Open any note; each has the idea, an analogy, an Indian example, the usual trap and the formula.")
-    for k in ["unit", "burn", "gtm", "ret", "tam", "bass", "plan", "dilution", "esop", "anti", "term", "tadka", "dal", "dcf", "vc", "mult", "pb", "score", "exit", "mc", "tornado", "reg", "fraud", "ethics", "net", "void", "stake", "gov", "ff"]:
+    for k in ["file", "unit", "burn", "gtm", "ret", "tam", "bass", "plan", "dilution", "esop", "anti", "term", "tadka", "dal", "dcf", "vc", "mult", "pb", "score", "exit", "mc", "tornado", "reg", "fraud", "ethics", "net", "void", "stake", "gov", "ff"]:
         c = C[k]
         with st.expander(c["t"]):
             sticky(c["plain"], "yel", big=True)
@@ -1818,7 +2009,8 @@ PAGES = [("🏁 0 · Start: the role-play", p_start), ("🗂 Company file", p_fi
 NAV = [p for p in PAGES if p[1]]
 
 with st.sidebar:
-    st.markdown(f"### 🚀 FinTech Venture Studio")
+    st.markdown("### 🚀 FinTech Venture Studio")
+    st.markdown(credit_html(), unsafe_allow_html=True)
     choice = st.selectbox("Startup", list(PRESETS) + ["Build your own"], index=(list(PRESETS) + ["Build your own"]).index(st.session_state.name), key="pick")
     if choice != st.session_state.name:
         st.session_state.co = dict(PRESETS[choice]) if choice in PRESETS else dict(CUSTOM)
@@ -1843,9 +2035,9 @@ with st.sidebar:
             for k in [k for k in st.session_state.ex if k.endswith("_init")]: del st.session_state.ex[k]
             for k in [k for k in st.session_state if str(k).startswith(("de_", "eth_", "gov_", "gfl_", "ret_", "fr_", "ts_", "pl_", "gtm_"))]: del st.session_state[k]
             st.rerun()
-    st.caption("Curated by Prof. Shalini Velappan, IIM Trichy · LiFin Lab. Fictional companies and illustrative figures, for education only.")
+    st.caption("Fictional companies and illustrative figures, for education only.")
 
 CO = st.session_state.co
 D0 = compute(CO)
 dict(NAV)[page](D0)
-st.markdown("<div class='footer'>FinTech Venture Studio · LiFin Lab · For education only: not investment, legal or regulatory advice.</div>", unsafe_allow_html=True)
+st.markdown("<div class='footer'>FinTech Venture Studio · Developed & designed by Prof. Shalini Velappan, IIM Tiruchirappalli · LiFin Lab · For education only: not investment, legal or regulatory advice.</div>", unsafe_allow_html=True)
