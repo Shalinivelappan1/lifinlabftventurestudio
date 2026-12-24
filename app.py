@@ -857,8 +857,7 @@ def p_market(d):
 
 
 # ------------------------------------------------------------------ 3 · Bass
-def p_bass(d):
-    st.header("5 · Adoption: the Bass diffusion model")
+def p_bass_startup(d):
     howto("model how fast the whole category adopts (an S-curve), and how many of those new adopters you win.",
           "the founders' year-3 revenue hides an adoption speed. This tab makes it visible and testable.",
           "year-3 customers and revenue from the model, and the speed (q) or share the founders' plan needs.")
@@ -872,6 +871,7 @@ def p_bass(d):
         CO["win"] = st.slider(f"{st.session_state.name}'s share of NEW adopters", 0.005, 0.30, float(CO["win"]), 0.005, format="%.3f")
         CO["arpu_growth"] = st.slider("Yearly growth in revenue per customer", 0.0, 0.30, float(CO["arpu_growth"]), 0.01)
         sticky("🔵 Commonly cited average values are about **p = 0.03** and **q = 0.38**. Anything far above needs evidence.", "blue")
+        sticky("🇮🇳 Real evidence: on NPCI monthly data, UPI's imitation is about **3,000×** its innovation (Shalini & Sabitha, 2024). See sub-tab ② to fit it yourself, or try [The Imitation Engine](https://lifinlab.com/labs/fintech/bass-diffusion/).", "grn")
     b = bass_path(CO)
     with c2:
         f = fig_base(330)
@@ -901,6 +901,178 @@ def p_bass(d):
     disconfirm("What would slow adoption: a competitor, a rule, a trust problem? Move one slider to show it.")
     st.text_area("Your judgement: is the founders' growth believable? Which slider did you have to push hardest?", key="j_bass", height=80)
     nextstep("**6 · Three-year plan**: what the plan costs in marketing and cash.")
+
+
+# ------------------------------------------------------------------ 5b · Bass on real NPCI data (Shalini & Sabitha, 2024)
+NPCI = json.loads(r"""{"UPI":{"start":"2016-07","vol":[0.09,0.09,0.09,0.1,0.29,1.99,4.46,4.38,6.37,7.2,9.36,10.35,11.63,16.8,30.98,76.96,105.02,145.64,151.83,171.4,178.05,190.08,189.48,246.37,273.75,312.02,405.87,482.36,524.94,620.17,672.75,674.19,799.54,781.79,733.54,754.54,822.29,918.35,955.02,1148.36,1218.77,1308.4,1305.02,1325.69,1246.84,999.57,1234.5,1336.93,1497.36,1618.83,1800.14,2071.62,2210.23,2234.16,2302.73,2292.9,2731.68,2641.06,2539.57,2807.51,3247.82,3555.55,3654.3,4218.65,4186.48,4566.3,4617.15,4527.49,5405.65,5583.05,5955.2,5862.75,6288.4,6579.63,6780.8,7305.42]},"IMPS":{"start":"2013-09","vol":[1.02,1.22,1.31,1.84,2.03,2.23,3,3.11,3.3,3.71,4.26,4.8,5.86,6.51,7.09,8.38,9.33,10.08,12.02,12.37,13.32,13.82,15.6,16.65,17.72,19.42,19.08,20.52,22.48,23.8,25.98,26.78,27.66,29.68,32.18,33.89,35.93,42.11,36.17,52.86,62.43,59.75,67.41,65.08,66.72,65.84,69.07,75.66,82.85,88.12,89.49,98.01,99.59,99.25,110.16,109.55,116.62,120.49,127.38,133.58,135.74,154.62,149.94,176.93,171.51,166.37,190.18,185.04,183.33,171.33,189.28,200.31,204.16,236.93,228.08,256.47,259.53,247.8,216.82,122.47,166.68,198.91,222.1,246.12,279.61,318.97,339.11,355.69,346.55,318.79,363.14,322.96,279.81,303.76,349.76,379.71,384.88,430.67,412.05,442.98,440.17,420.93,492,471.62,484.81,455.7,460.83,466.91,462.69]},"FASTag (NETC)":{"start":"2016-12","vol":[3.19,6.41,6.55,7.5,7.41,8.07,8.21,8.64,9.66,10.14,9.79,10.7,12.29,12.93,13.71,15.49,15.88,17.87,18.29,18.47,20.39,20.64,22.28,21.22,24.21,24.52,23.85,26.73,25.98,27.52,26.61,27.26,27.78,29.01,31.46,34.92,64.33,93.02,110.13,84.55,10.26,55.17,81.92,86.62,96.83,110.08,122.36,124.88,138.41,148.56,158.96,193.21,164.32,116.48,157.86,192.33,201.2,193.61,214.23,214.13,242.07,231.01,243.64,270.41,265.98,285.37,277.94,265.14,271.96,259.15]},"BHIM":{"start":"2016-12","vol":[0.04,1.72,1.97,2.46,3.19,3.98,4.62,5.43,6.81,7.6,7.63,8.19,9.07,9.57,9.88,11.95,12.6,14.16,16.34,16.42,16.5,16.33,18.27,17.35,17.06,13.98,12.83,14.92,15.15,15.77,15.49,16.01,16.89,17.18,16.96,15.76,17.82,18.54,18.4,17.05,13.9,16.8,17.87,19.77,20.36,21.33,24.44,23.47,24.71,23.28,20.36,24.32,22.16,20.92,22.74,23.65,26.21,25.25,27.16,25.13,27.01,25.74,23.18,24.79,25.6,26.47,22.5,24.32,24.83,25.02]},"*99# (USSD)":{"start":"2016-12","vol":[0.03,0.31,0.22,0.21,0.19,0.19,0.2,0.19,0.19,0.2,0.18,0.18,0.18,0.17,0.16,0.17,0.14,0.14,0.14,0.14,0.13,0.13,0.11,0.12,0.12,0.11,0.11,0.1,0.1,0.1,0.09,0.08,0.08,0.09,0.12,0.07,0.08,0.08,0.07,0.07,0.07,0.07,0.08,0.09,0.09,0.09,0.1,0.09,0.09,0.09,0.08,0.09,0.1,0.1,0.1,0.11,0.11,0.11,0.11,0.1,0.11,0.08,0.07,0.07,0.09,0.1,0.1,0.16,0.16,0.15]}}""")
+PAPER_SRC = "Shalini & Sabitha (2024), <i>Fintech Innovation Adoption in Digital Payment Landscape during the Pandemic: An Empirical Evidence</i>, IIM Kozhikode Society & Management Review 14(2). Data: NPCI monthly volumes (million transactions)."
+IMITATION_URL = "https://lifinlab.com/labs/fintech/bass-diffusion/"
+# Table 2 of the paper: monthly p, q and market potential M (million transactions), with the first month of each fitting window.
+PAPER_T2 = {"UPI": dict(p=1.9637001861977066e-05, q=0.06031104598237997, M=1e7, start="2016-07"),
+            "IMPS": dict(p=1.3194655556035522e-06, q=0.04752787776366652, M=1e7, start="2013-09"),
+            "FASTag (NETC)": dict(p=7.404072045843443e-07, q=0.019581620894930762, M=1e8, start="2020-07"),
+            "BHIM": dict(p=8.116837245196568e-07, q=0.019581620893296587, M=1e7, start="2016-12"),
+            "*99# (USSD)": dict(p=3.4214024300204877e-09, q=0.018307524349765632, M=1e7, start="2016-12")}
+EVENTS = [("2016-11", "Demonetisation"), ("2019-12", "FASTag mandate on highways"), ("2020-03", "COVID-19 lockdown"), ("2021-02", "FASTag compulsory")]
+
+
+def npci_series(name):
+    d = NPCI[name]
+    months = pd.period_range(d["start"], periods=len(d["vol"]), freq="M").strftime("%Y-%m").tolist()
+    return pd.Series(d["vol"], index=months, dtype=float)
+
+
+def bass_pred_recursive(v, p, q, M):
+    """Discrete Bass (1969) form used in the paper's spreadsheet: n(t) = [p + q N(t-1)/M] [M - N(t-1)], N = actual cumulative."""
+    N = np.concatenate([[0.0], np.cumsum(v)[:-1]])
+    return (p + q * N / M) * (M - N)
+
+
+def bass_pred_closed(n, p, q, M):
+    """Closed form: n(t) = M [F(t) - F(t-1)], with F(0) = 0."""
+    t = np.arange(0, n + 1, dtype=float)
+    return M * np.diff(bass_F(t, p, q))
+
+
+def bass_fit(v, M, form, p0, q0, fit_M=False):
+    from scipy.optimize import least_squares
+    def resid(x):
+        p, q = 10 ** x[0], x[1]; MM = 10 ** x[2] if fit_M else M
+        pr = bass_pred_recursive(v, p, q, MM) if form == "rec" else bass_pred_closed(len(v), p, q, MM)
+        return pr - v
+    x0 = [math.log10(max(p0, 1e-12)), q0] + ([math.log10(M)] if fit_M else [])
+    lo = [-13, 0.0] + ([math.log10(max(v.sum() * 1.01, 1))] if fit_M else [])
+    hi = [-0.5, 1.0] + ([12] if fit_M else [])
+    x0 = [min(max(a, l + 1e-9), h - 1e-9) for a, l, h in zip(x0, lo, hi)]
+    best = None
+    for start in [x0, [x0[0] + 1] + x0[1:], [x0[0] - 1] + x0[1:]]:
+        start = [min(max(a, l + 1e-9), h - 1e-9) for a, l, h in zip(start, lo, hi)]
+        r = least_squares(resid, start, bounds=(lo, hi), x_scale="jac", max_nfev=4000)
+        if best is None or r.cost < best.cost: best = r
+    x = best.x
+    return 10 ** x[0], x[1], (10 ** x[2] if fit_M else M)
+
+
+def describe(s):
+    return {"Mean": s.mean(), "Median": s.median(), "Standard deviation": s.std(), "Minimum": s.min(), "Maximum": s.max(),
+            "Skewness": s.skew(), "Kurtosis": s.kurt(), "Sum": s.sum(), "Months (count)": len(s), "From": s.index[0], "To": s.index[-1]}
+
+
+def p_bass_npci(d):
+    st.subheader("Fit the Bass model to real Indian payments data")
+    sticky(f"🔬 This sub-tab follows the method of **{PAPER_SRC}**", "blue")
+    st.markdown(f"🌐 Want the same idea on yearly UPI data with shocks and policy? Open **[The Imitation Engine: Bass Diffusion Lab]({IMITATION_URL})** on LiFin Lab.")
+
+    with st.expander("📐 The model, step by step (as in the paper)", expanded=True):
+        st.markdown("**1 · The adoption hazard.** Among people who have not yet adopted, the share adopting now is innovation plus imitation × the share already adopted.")
+        st.latex(r"\frac{f(t)}{1 - F(t)} = p + q\,F(t)")
+        st.caption("p = coefficient of innovation (adopt on their own: ads, curiosity). q = coefficient of imitation (adopt because others have). F(t) = share of the market that has adopted by time t; f(t) = the rate at which they adopt.")
+        st.markdown("**2 · Solve with F(0) = 0** to get the S-curve:")
+        st.latex(r"F(t) = \frac{1 - e^{-(p+q)t}}{1 + \frac{q}{p}\,e^{-(p+q)t}}")
+        st.markdown("**3 · Monthly data are discrete**, so predicted adoptions in month t are")
+        st.latex(r"\hat N(t) = M \times \big[F(t) - F(t-1)\big]")
+        st.caption("M = market potential: everything that will ever be adopted (here, in million transactions).")
+        st.markdown("**4 · The spreadsheet (Bass 1969) version** uses last month's *actual* cumulative volume N(t−1):")
+        st.latex(r"\hat n(t) = \Big[p + q\,\frac{N(t-1)}{M}\Big]\big[M - N(t-1)\big] = pM + (q - p)\,N(t-1) - \frac{q}{M}N(t-1)^2")
+        st.markdown("**5 · Estimate by nonlinear least squares** (Srinivasan & Mason, 1986): choose p, q (and M) to make the squared misses as small as possible.")
+        st.latex(r"\text{SSE} = \sum_{t=1}^{T}\big[N(t) - \hat N(t)\big]^2")
+        st.markdown("**6 · Read the ratio q / p.** A large q/p means adoption is driven by imitation (word of mouth, network effects), not by innovators.")
+        st.latex(r"\text{Peak month} \approx \frac{\ln(q/p)}{p + q}")
+
+    c1, c2 = st.columns([1, 1.6])
+    with c1:
+        prod = st.selectbox("Payment product", list(NPCI), key="npci_prod")
+        s_all = npci_series(prod); T2 = PAPER_T2[prod]
+        months = s_all.index.tolist()
+        default_start = T2["start"] if T2["start"] in months else months[0]
+        if st.session_state.get("npci_prev") != prod:
+            st.session_state.npci_start = default_start; st.session_state.npci_prev = prod
+        start = st.select_slider("Fit from month (use this to test a structural break)", options=months[:-12], key="npci_start")
+        mode = st.radio("Where do p and q come from?", ["Paper's estimates (Table 2)", "Re-estimate (least squares)", "Set by hand"], key="npci_mode")
+        form = "rec"
+        if mode != "Paper's estimates (Table 2)":
+            form = "rec" if st.radio("Equation to fit", ["Spreadsheet form (step 4, as in the paper)", "Closed form (step 3)"], key="npci_form").startswith("Spreadsheet") else "closed"
+        Mopts = [1e5, 1e6, 1e7, 1e8, 1e9]
+        M = st.select_slider("Market potential M (million transactions)", options=Mopts, value=T2["M"], format_func=lambda x: f"{x:,.0f}", key=f"npci_M_{prod}")
+        fitM = mode == "Re-estimate (least squares)" and st.checkbox("Also estimate M", key="npci_fitM")
+    s = s_all[s_all.index >= start]; v = s.values
+
+    if mode == "Paper's estimates (Table 2)":
+        p, q = T2["p"], T2["q"]
+    elif mode == "Re-estimate (least squares)":
+        p, q, M = bass_fit(v, M, form, T2["p"], T2["q"], fitM)
+    else:
+        with c1:
+            lp = st.slider("log10 p (innovation)", -10.0, -1.0, float(round(math.log10(T2["p"]), 1)), 0.1, key=f"npci_lp_{prod}")
+            q = st.slider("q (imitation, per month)", 0.0, 0.30, float(round(T2["q"], 3)), 0.001, format="%.3f", key=f"npci_q_{prod}")
+            p = 10 ** lp
+    pred = bass_pred_recursive(v, p, q, M) if form == "rec" else bass_pred_closed(len(v), p, q, M)
+    sse = float(((v - pred) ** 2).sum()); rmse = math.sqrt(sse / len(v))
+    r2 = 1 - sse / float(((v - v.mean()) ** 2).sum()) if len(v) > 1 else float("nan")
+
+    with c2:
+        f = fig_base(380)
+        f.add_scatter(x=s_all.index, y=s_all.values, name="Actual (NPCI)", mode="lines+markers", line=dict(color=NAVY, width=2), marker=dict(size=5))
+        f.add_scatter(x=s.index, y=pred, name="Predicted (Bass)", line=dict(color=ORG, width=3, dash="dash"))
+        for m_, lab in EVENTS:
+            if months[0] <= m_ <= months[-1]:
+                f.add_vline(x=m_, line=dict(color=GREY, dash="dot", width=1))
+                f.add_annotation(x=m_, y=1, yref="paper", text=lab, showarrow=False, textangle=-90, xanchor="right", yanchor="top", font=dict(size=11, color=GREY))
+        if start != months[0]:
+            f.add_vrect(x0=months[0], x1=start, fillcolor="#E6E8EF", opacity=0.5, line_width=0)
+        f.update_layout(title=f"{prod}: actual vs predicted monthly volume", xaxis_title="Month", yaxis_title="Million transactions",
+                        legend=dict(orientation="h", y=-0.22, x=0, yanchor="top"), margin=dict(b=90))
+        st.plotly_chart(f, width="stretch")
+        f2 = fig_base(220)
+        f2.add_bar(x=s.index, y=v - pred, marker_color=[GRN if e >= 0 else RED for e in v - pred], name="Actual − predicted")
+        f2.update_layout(title="Misses (actual − predicted): long runs of one colour signal a break", yaxis_title="Million", showlegend=False)
+        st.plotly_chart(f2, width="stretch")
+
+    c = st.columns(6)
+    c[0].metric("p (innovation)", f"{p:.2e}"); c[1].metric("q (imitation)", f"{q:.4f}")
+    c[2].metric("q / p", f"{q / p:,.0f}" if p > 0 else "∞"); c[3].metric("M (million)", f"{M:.1e}".replace("e+0", "e").replace("e+", "e"))
+    c[4].metric("SSE", f"{sse:,.1f}"); c[5].metric("Months fitted", f"{len(v)}")
+    st.caption(f"RMSE {rmse:,.2f} million a month · R² {r2:.3f} · window {s.index[0]} to {s.index[-1]} · monthly parameters")
+    if prod == "FASTag (NETC)":
+        sticky("🚧 **Structural break.** Slide the start month back to Dec 2016 and re-estimate: the curve can't follow the jump after the 2019 mandate. Adoption was <i>forced</i>, not imitated, so the paper re-fits FASTag from July 2020.", "org")
+    if prod == "*99# (USSD)":
+        sticky("📵 A huge q/p with tiny volumes: imitation dominates, but there are few adopters to imitate. A large ratio is not the same as fast growth.", "pink")
+
+    st.markdown("#### All five products, side by side")
+    rows_ = []
+    for k in NPCI:
+        t = PAPER_T2[k]
+        rows_.append({"Product": k, "p": f"{t['p']:.2e}", "q": f"{t['q']:.3f}", "q / p": f"{t['q'] / t['p']:,.0f}", "M (million)": f"{t['M']:,.0f}", "Fitted from": t["start"]})
+    st.dataframe(pd.DataFrame(rows_), hide_index=True, width="stretch")
+    st.caption("Monthly estimates from Table 2 of the paper. Which product is most imitation-driven, and does that match how fast it grew?")
+    with st.expander("📊 Descriptive statistics (monthly volume, million transactions)"):
+        ds = pd.DataFrame({k: describe(npci_series(k)) for k in NPCI})
+        st.dataframe(ds.map(lambda x: f"{x:,.2f}" if isinstance(x, (float, int, np.floating)) and not isinstance(x, bool) else x), width="stretch")
+        st.caption("Full series for each product. A large gap between mean and median, and positive skew, are what an S-curve's early years look like.")
+
+    st.markdown("#### Use this product as an analogue for your startup")
+    st.markdown("The paper suggests using a similar product's p and q as **analogues** when a new product has no history, then updating them once data arrive. Bass rates scale with the period length, so a monthly rate × 12 ≈ a yearly rate.")
+    pa, qa = p * 12, q * 12
+    a = st.columns(3)
+    a[0].metric("Yearly p (≈ monthly × 12)", f"{pa:.4f}"); a[1].metric("Yearly q (≈ monthly × 12)", f"{qa:.2f}"); a[2].metric("Average benchmark", "p 0.03 · q 0.38")
+    if st.button(f"Use {prod}'s q for {st.session_state.name} in sub-tab 1", key="npci_use"):
+        CO["bass_q"] = float(min(max(qa, 0.05), 1.5)); CO["bass_p"] = float(min(max(pa, 0.001), 0.10))
+        st.session_state.npci_msg = f"Set q = {CO['bass_q']:.2f} and p = {CO['bass_p']:.3f} from {prod} (p is floored at 0.001, the slider's minimum). Open **① Your startup's curve** to see the effect."
+        st.rerun()
+    if st.session_state.get("npci_msg"):
+        st.success(st.session_state.pop("npci_msg"))
+    record("npci_qp", "1 · Facts", f"q/p for the analogue product ({prod})", q / p if p > 0 else float("nan"), "num")
+    disconfirm("Is your startup really like this product? UPI had a government push, zero MDR and a ready bank base. Name one way your product differs.")
+    st.text_area("Your reading: what drove adoption of this product, and what does the fit miss?", key="j_npci", height=80)
+
+
+def p_bass(d):
+    st.header("5 · Adoption: the Bass diffusion model")
+    t1, t2 = st.tabs(["① Your startup's curve", "② Fit real data: NPCI (Shalini & Sabitha, 2024)"])
+    with t1:
+        p_bass_startup(d)
+    with t2:
+        p_bass_npci(d)
 
 
 # ------------------------------------------------------------------ 4 · ask and dilution
@@ -1046,7 +1218,7 @@ def p_val(d):
         CO["mult_hi"] = c3.number_input("High multiple, after discount", value=float(CO["mult_hi"]), format="%.3f")
         d = compute(CO)
         c = st.columns(3)
-        c[0].metric("Value: low", cr(d["mlo"], 1)); c[1].metric("Value: high", cr(d["mhi"], 1)); c[2].metric("Multiple implied by the ask", f"{d['impl']:.3f} {CO['mult_label']}")
+        c[0].metric("Value: low", cr(d["mlo"], 1)); c[1].metric("Value: high", cr(d["mhi"], 1)); c[2].metric("Multiple implied by the pre-money asked", f"{d['impl']:.3f} {CO['mult_label']}")
         record("mult", "5 · Is the multiple real?", "Multiples range (₹ cr)", f"{d['mlo']:.1f} – {d['mhi']:.1f}", "txt"); record("impl", "5 · Is the multiple real?", "Multiple implied by the ask", d["impl"], "num")
         source_box("impl", "Which listed peer, and why this discount?")
     with tabs[2]:
@@ -1104,7 +1276,7 @@ def p_risk(d):
     st.header("13 · Risk: Monte Carlo and sensitivity")
     howto("replace single guesses with ranges, run 10,000 possible futures, and find the assumption that moves value most.",
           "the question isn't 'what is it worth?' but 'how often is the price justified?'",
-          "P10, median, P90, the chance the ask is justified, and your most sensitive input.")
+          "P10, median, P90, the chance the value reaches the pre-money asked, and your most sensitive input.")
     concept_notes([C["mc"], C["tornado"]])
     a1, m1, b1, a2, m2, b2 = CO["mc"]
     c1, c2 = st.columns(2)
@@ -1115,15 +1287,15 @@ def p_risk(d):
     CO["mc"] = (y[0], ym, y[1], mlt[0], mm, mlt[1]); d = compute(CO)
     f = fig_base(330)
     f.add_histogram(x=d["mc"], nbinsx=40, marker_color=PUR, name="Simulated pre-money")
-    f.add_vline(x=CO["pre"], line_color=RED, line_width=3, annotation_text=f"Ask ₹{CO['pre']:.0f} cr", annotation_font_color=RED)
+    f.add_vline(x=CO["pre"], line_color=RED, line_width=3, annotation_text=f"Pre-money asked ₹{CO['pre']:.0f} cr", annotation_font_color=RED)
     for v, lab in [(d["p10"], "P10"), (d["p50"], "Median"), (d["p90"], "P90")]:
         f.add_vline(x=v, line_dash="dash", line_color=GREY, annotation_text=lab)
     f.update_layout(title=f"10,000 simulated {st.session_state.name}s (investor wants {CO['roi']:.1f}×)", xaxis_title="Pre-money (₹ cr)", yaxis_title="Runs", showlegend=False)
     st.plotly_chart(f, width="stretch")
     c = st.columns(4)
-    c[0].metric("P10", cr(d["p10"], 1)); c[1].metric("Median", cr(d["p50"], 1)); c[2].metric("P90", cr(d["p90"], 1)); c[3].metric("Runs that justify the ask", pct(d["pask"], 0))
+    c[0].metric("P10", cr(d["p10"], 1)); c[1].metric("Median", cr(d["p50"], 1)); c[2].metric("P90", cr(d["p90"], 1)); c[3].metric("Runs at or above the pre-money asked", pct(d["pask"], 0))
     predict("pask", "In what share of the 10,000 futures is the asked price justified?", "decimal, e.g. 0.3", d["pask"], "pct", tol=0.15)
-    record("mc", "4 · How wide is the range?", "P10 · median · P90 (₹ cr)", f"{d['p10']:.1f} · {d['p50']:.1f} · {d['p90']:.1f}", "txt"); record("pask", "4 · How wide is the range?", "Share of runs justifying the ask", d["pask"], "pct")
+    record("mc", "4 · How wide is the range?", "P10 · median · P90 (₹ cr)", f"{d['p10']:.1f} · {d['p50']:.1f} · {d['p90']:.1f}", "txt"); record("pask", "4 · How wide is the range?", "Share of runs at or above the pre-money asked", d["pask"], "pct")
     st.subheader("Which assumption moves the DCF most? (each input ±20%)")
     base = d["dcf"]; out = []
     for key, lab in [("y3", f"Year-3 {CO['metric'].lower()}"), ("ebit", "EBIT margin"), ("rate", "Discount rate"), ("g", "Terminal growth"), ("capex", "Capex"), ("nwc", "Working capital"), ("book_inc", "Loan book growth")]:
@@ -1350,7 +1522,7 @@ def p_shock(d):
     sticky(f"⚡ **{name}.** {desc}", "org", big=True)
     c2 = json.loads(json.dumps(CO, default=list)); c2["mc"] = tuple(c2["mc"]); fn(c2); d2 = compute(c2)
     rows = [("Runway (months)", d["runway"], d2["runway"], "mo"), ("The ask", d["ask"], d2["ask"], "cr"), ("VC method pre-money", d["pre3"], d2["pre3"], "cr"),
-            ("DCF value", d["dcf"], d2["dcf"], "cr"), ("Median simulated value", d["p50"], d2["p50"], "cr"), ("Runs justifying the ask", d["pask"], d2["pask"], "pct")]
+            ("DCF value", d["dcf"], d2["dcf"], "cr"), ("Median simulated value", d["p50"], d2["p50"], "cr"), ("Runs at or above the pre-money asked", d["pask"], d2["pask"], "pct")]
     st.dataframe(pd.DataFrame([(r[0], fmtv(r[1], r[3]), fmtv(r[2], r[3])) for r in rows], columns=["", "Before", "After the shock"]), hide_index=True, width="stretch")
     resp = st.radio("Your response", ["Hold course", "Cut burn", "Raise more now", "Lower the price", "Find a partner", "Pivot the model"], horizontal=True, key="sh_resp")
     conf = st.slider("How sure are you this is right? (%)", 50, 100, 70, 5, key="sh_conf")
@@ -1875,7 +2047,7 @@ def p_decide(d):
     for i, (n, lo, hi) in enumerate(bars):
         lo, hi = max(min(lo, hi), 0), max(max(lo, hi), 0)
         f.add_bar(y=[n], x=[hi - lo], base=[lo], orientation="h", marker_color=[NAVY, ORG, TEAL, PUR, GRN][i], text=[f"{lo:.1f} – {hi:.1f}"], textposition="inside", showlegend=False)
-    f.add_vline(x=CO["pre"], line_color=RED, line_width=3, annotation_text=f"Ask ₹{CO['pre']:.0f} cr", annotation_font_color=RED)
+    f.add_vline(x=CO["pre"], line_color=RED, line_width=3, annotation_text=f"Pre-money asked ₹{CO['pre']:.0f} cr", annotation_font_color=RED)
     gut = st.session_state.decision.get("gut")
     if gut: f.add_vline(x=gut["val"], line_color=GREY, line_dash="dash", annotation_text="Your gut call", annotation_position="bottom right")
     f.update_layout(title="Pre-money by method (₹ crore)", xaxis_title="₹ crore"); st.plotly_chart(f, width="stretch")
