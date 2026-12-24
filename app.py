@@ -1050,6 +1050,47 @@ def p_bass_npci(d):
         st.dataframe(ds.map(lambda x: f"{x:,.2f}" if isinstance(x, (float, int, np.floating)) and not isinstance(x, bool) else x), width="stretch")
         st.caption("Full series for each product. A large gap between mean and median, and positive skew, are what an S-curve's early years look like.")
 
+    st.markdown("#### What should a manager do with p and q?")
+    t_star = math.log(q / p) / (p + q) if p > 0 and q > p else float("nan")
+    n_star = M * (p + q) ** 2 / (4 * q) if q > 0 else float("nan")
+    F_star = 0.5 - p / (2 * q) if q > p else float("nan")
+    used = float(s.sum()) / M
+    peak_m = (pd.Period(s.index[0], "M") + int(round(t_star)) - 1).strftime("%b %Y") if t_star == t_star and t_star < 1200 else "beyond 100 years"
+    k = st.columns(4)
+    k[0].metric("Peak month (model)", peak_m, help="t* = ln(q/p) ÷ (p + q), counted from the first month fitted")
+    k[1].metric("Peak monthly volume", f"{n_star:,.0f} mn" if n_star == n_star else "n/a", help="n* = M (p + q)² ÷ 4q")
+    k[2].metric("Share adopted at the peak", f"{F_star * 100:.1f}%" if F_star == F_star else "n/a", help="F* = ½ − p ÷ 2q")
+    k[3].metric("Share of M used so far", f"{used * 100:.3f}%")
+    st.latex(r"t^* = \frac{\ln(q/p)}{p+q} \qquad n^* = \frac{M(p+q)^2}{4q} \qquad F^* = \frac{1}{2} - \frac{p}{2q}")
+    months_left = (t_star - len(v)) if t_star == t_star else float("nan")
+    ratio = q / p if p > 0 else float("inf")
+    if ratio >= 100:
+        strat = f"**Pull, not push (q ÷ p ≈ {ratio:,.0f}).** Growth comes from users pulling in users. Spend on seeding the network (cashback, free merchant QR codes, interoperability) and on making use visible; adverts alone add little."
+    elif ratio >= 5:
+        strat = f"**Mixed (q ÷ p ≈ {ratio:,.0f}).** Launch marketing matters, but referrals soon take over. Front-load awareness, then shift budget to referral and community."
+    else:
+        strat = f"**Push (q ÷ p ≈ {ratio:,.1f}).** Word of mouth is weak. Growth lasts only as long as marketing spend does; check whether the product is useful enough to be recommended."
+    if months_left == months_left:
+        phase = (f"**Before the peak (about {months_left / 12:.1f} years after the last month of data).** Keep spending on acquisition: every new user recruits more. Build capacity for about {n_star:,.0f} million a month." if months_left > 0 else
+                 f"**Past the peak (about {-months_left / 12:.1f} years before the last month of data).** New adoptions are slowing. Move budget from acquisition to retention, cross-selling and revenue (fees, credit, new features), and plan the next S-curve.")
+    else:
+        phase = "**No interior peak** (q ≤ p): adoption is fastest at launch and slows from then on."
+    sticky("🎯 " + strat, "grn")
+    sticky("⏱ " + phase, "yel")
+    if used < 0.05:
+        sticky(f"⚠️ Only {used * 100:.3f}% of M has been used, so the peak date and size depend almost entirely on the M you chose. Stress-test M before sizing capacity or valuing the business.", "pink")
+    st.dataframe(pd.DataFrame([
+        ["p (innovation)", "How many adopt on their own?", "Launch and awareness budget, early-adopter targeting"],
+        ["q (imitation)", "How strongly do users pull in users?", "Referrals, network effects, visible use (QR at the counter)"],
+        ["q ÷ p", "Push or pull?", "Seed the network and subsidise early users, or keep paying for marketing"],
+        ["M (market potential)", "How big can this ever get?", "Total investment, capacity ceiling, valuation ceiling, when to diversify"],
+        ["t* (peak timing)", "When is growth fastest?", "Scale servers, hiring and support; time fund-raising before it"],
+        ["n* (peak volume)", "How busy is the busiest month?", "Size infrastructure and stress tests"],
+        ["F* (share in at peak)", "When does growth start slowing?", "Switch from acquisition to retention and monetisation"],
+    ], columns=["Result", "Question it answers", "Decision it drives"]), hide_index=True, width="stretch")
+    st.caption("Policy lens: FASTag shows a mandate can replace imitation (forced adoption breaks the curve); *99# shows a high q ÷ p cannot help when the base of users is tiny.")
+    st.text_area("Your decision: as this product's manager today, where would you put the next ₹100 crore, and why?", key="j_npci_mgr", height=80)
+
     st.markdown("#### Use this product as an analogue for your startup")
     st.markdown("The paper suggests using a similar product's p and q as **analogues** when a new product has no history, then updating them once data arrive. Bass rates scale with the period length, so a monthly rate × 12 ≈ a yearly rate.")
     pa, qa = p * 12, q * 12
